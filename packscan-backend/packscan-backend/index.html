@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PackScan AI — Product Data Extraction</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: #2a2a38;
+    --accent: #6c63ff;
+    --accent2: #00d4aa;
+    --text: #f0f0f8;
+    --text2: #8888aa;
+    --error: #ff6b6b;
+    --success: #00d4aa;
+    --font: 'Inter', system-ui, sans-serif;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    min-height: 100vh;
+  }
+
+  /* Header */
+  header {
+    padding: 20px 40px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .logo-text span { color: var(--accent2); }
+
+  .header-stats {
+    display: flex;
+    gap: 24px;
+  }
+
+  .stat {
+    text-align: right;
+  }
+
+  .stat-value {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--accent2);
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  /* Main layout */
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 32px 40px;
+  }
+
+  .page-title {
+    font-size: 28px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    letter-spacing: -0.5px;
+  }
+
+  .page-subtitle {
+    color: var(--text2);
+    font-size: 14px;
+    margin-bottom: 32px;
+  }
+
+  /* Upload area */
+  .upload-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    margin-bottom: 24px;
+  }
+
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 48px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(108, 99, 255, 0.05);
+  }
+
+  .upload-zone input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+  }
+
+  .upload-title {
+    font-size: 18px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .upload-hint {
+    color: var(--text2);
+    font-size: 13px;
+  }
+
+  /* Preview thumbnails */
+  .thumbnails {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .thumb {
+    position: relative;
+    width: 80px;
+    height: 80px;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .thumb-remove {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: rgba(0,0,0,0.7);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .btn {
+    padding: 12px 24px;
+    border-radius: 8px;
+    border: none;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+  }
+
+  .btn-primary:hover { background: #5a52e0; }
+  .btn-primary:disabled { background: var(--border); color: var(--text2); cursor: not-allowed; }
+
+  .btn-secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover { border-color: var(--accent); }
+
+  .btn-success {
+    background: var(--accent2);
+    color: #0a0a0f;
+  }
+
+  .btn-success:hover { background: #00b894; }
+  .btn-success:disabled { background: var(--border); color: var(--text2); cursor: not-allowed; }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--error);
+    border: 1px solid var(--error);
+  }
+
+  .btn-danger:hover { background: rgba(255,107,107,0.1); }
+
+  /* Progress */
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    margin-top: 16px;
+    overflow: hidden;
+    display: none;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.3s;
+    width: 0%;
+  }
+
+  .status-msg {
+    margin-top: 12px;
+    font-size: 13px;
+    color: var(--text2);
+    display: none;
+  }
+
+  /* Results table */
+  .results-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    display: none;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .export-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .table-wrap {
+    overflow-x: auto;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  thead tr {
+    background: var(--surface2);
+  }
+
+  th {
+    padding: 12px 14px;
+    text-align: left;
+    font-weight: 600;
+    color: var(--text2);
+    text-transform: uppercase;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  td:last-child, th:last-child { border-right: none; }
+
+  tr:last-child td { border-bottom: none; }
+
+  tbody tr:hover { background: var(--surface2); }
+
+  td[contenteditable="true"] {
+    cursor: text;
+    outline: none;
+  }
+
+  td[contenteditable="true"]:focus {
+    background: rgba(108, 99, 255, 0.1);
+    border-radius: 4px;
+  }
+
+  .empty-val { color: var(--text2); font-style: italic; }
+
+  .confidence-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .conf-high { background: rgba(0,212,170,0.15); color: var(--accent2); }
+  .conf-low { background: rgba(255,107,107,0.15); color: var(--error); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 20px;
+    font-size: 14px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    z-index: 1000;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  .toast.show { display: flex; }
+  .toast.success { border-color: var(--accent2); }
+  .toast.error { border-color: var(--error); }
+
+  /* Spinner */
+  .spinner {
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 48px;
+    color: var(--text2);
+  }
+
+  .empty-state-icon { font-size: 48px; margin-bottom: 16px; }
+
+  @media (max-width: 768px) {
+    main { padding: 20px; }
+    header { padding: 16px 20px; }
+    .header-stats { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">📦</div>
+    <div class="logo-text">Pack<span>Scan</span> AI</div>
+  </div>
+  <div class="header-stats">
+    <div class="stat">
+      <div class="stat-value" id="totalCount">0</div>
+      <div class="stat-label">Products Scanned</div>
+    </div>
+    <div class="stat">
+      <div class="stat-value" id="fieldRate">—</div>
+      <div class="stat-label">Avg Fields Filled</div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="page-title">Product Image → IMDB Data</div>
+  <div class="page-subtitle">Upload product images to auto-extract all 13 catalog fields. Review, edit, and export.</div>
+
+  <!-- Upload Section -->
+  <div class="upload-section">
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" accept="image/*" multiple>
+      <div class="upload-icon">🖼️</div>
+      <div class="upload-title">Drop product images here</div>
+      <div class="upload-hint">Upload 3–4 images of the same product for best accuracy · JPG, PNG supported</div>
+    </div>
+
+    <div class="thumbnails" id="thumbnails"></div>
+
+    <div class="progress-bar" id="progressBar">
+      <div class="progress-fill" id="progressFill"></div>
+    </div>
+    <div class="status-msg" id="statusMsg"></div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" id="extractBtn" disabled onclick="runExtraction()">
+        <div class="spinner" id="spinner"></div>
+        <span id="extractBtnText">⚡ Extract Data</span>
+      </button>
+      <button class="btn btn-secondary" onclick="clearImages()">🗑 Clear Images</button>
+    </div>
+  </div>
+
+  <!-- Results Section -->
+  <div class="results-section" id="resultsSection">
+    <div class="section-header">
+      <div class="section-title">Extracted Records <span id="recordCount" style="color:var(--text2);font-weight:400;font-size:14px;"></span></div>
+      <div class="export-row">
+        <button class="btn btn-secondary" onclick="clearResults()">🗑 Clear All</button>
+        <button class="btn btn-success" id="csvBtn" onclick="exportCSV()" disabled>⬇ CSV</button>
+        <button class="btn btn-success" id="xlsxBtn" onclick="exportExcel()" disabled>⬇ Excel</button>
+      </div>
+    </div>
+
+    <div id="tableContainer">
+      <div class="empty-state">
+        <div class="empty-state-icon">📋</div>
+        <div>No records yet. Upload and extract product images above.</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const COLUMNS = ["ITEM_NAME","BARCODE","MANUFACTURER","BRAND","WEIGHT",
+  "PACKAGING_TYPE","COUNTRY","VARIANT","TYPE","FRAGRANCE_FLAVOR",
+  "PROMOTION","ADDONS","TAGLINE"];
+
+let selectedFiles = [];
+let allResults = [];
+
+// ── File handling ──────────────────────────────────────────
+const uploadZone = document.getElementById('uploadZone');
+const fileInput = document.getElementById('fileInput');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  addFiles([...e.dataTransfer.files]);
+});
+
+fileInput.addEventListener('change', () => addFiles([...fileInput.files]));
+
+function addFiles(files) {
+  const images = files.filter(f => f.type.startsWith('image/'));
+  selectedFiles = [...selectedFiles, ...images];
+  renderThumbnails();
+  document.getElementById('extractBtn').disabled = selectedFiles.length === 0;
+}
+
+function renderThumbnails() {
+  const container = document.getElementById('thumbnails');
+  container.innerHTML = '';
+  selectedFiles.forEach((file, i) => {
+    const url = URL.createObjectURL(file);
+    const div = document.createElement('div');
+    div.className = 'thumb';
+    div.innerHTML = `<img src="${url}"><button class="thumb-remove" onclick="removeFile(${i})">×</button>`;
+    container.appendChild(div);
+  });
+}
+
+function removeFile(i) {
+  selectedFiles.splice(i, 1);
+  renderThumbnails();
+  document.getElementById('extractBtn').disabled = selectedFiles.length === 0;
+}
+
+function clearImages() {
+  selectedFiles = [];
+  fileInput.value = '';
+  renderThumbnails();
+  document.getElementById('extractBtn').disabled = true;
+  setStatus('');
+}
+
+// ── Extraction ─────────────────────────────────────────────
+async function runExtraction() {
+  if (!selectedFiles.length) return;
+
+  setLoading(true);
+  setProgress(10);
+  setStatus('Uploading images...');
+
+  const formData = new FormData();
+  selectedFiles.forEach(f => formData.append('files', f));
+
+  try {
+    setProgress(30);
+    setStatus('Analysing images with AI...');
+
+    const res = await fetch('/extract', { method: 'POST', body: formData });
+    setProgress(80);
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.detail || 'Extraction failed');
+    }
+
+    const data = await res.json();
+    setProgress(100);
+    setStatus(`✓ Extracted ${data.images_processed} image(s) successfully`);
+
+    allResults.push(data.data);
+    renderTable();
+    updateStats();
+    showToast('✓ Data extracted successfully', 'success');
+    clearImages();
+
+  } catch (err) {
+    setStatus('⚠ ' + err.message);
+    showToast('Extraction failed: ' + err.message, 'error');
+  } finally {
+    setLoading(false);
+    setTimeout(() => setProgress(0), 1000);
+  }
+}
+
+// ── Table rendering ────────────────────────────────────────
+function renderTable() {
+  const section = document.getElementById('resultsSection');
+  const container = document.getElementById('tableContainer');
+  const count = document.getElementById('recordCount');
+  section.style.display = 'block';
+  count.textContent = `(${allResults.length} product${allResults.length !== 1 ? 's' : ''})`;
+
+  if (!allResults.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">📋</div><div>No records yet.</div></div>`;
+    document.getElementById('csvBtn').disabled = true;
+    document.getElementById('xlsxBtn').disabled = true;
+    return;
+  }
+
+  document.getElementById('csvBtn').disabled = false;
+  document.getElementById('xlsxBtn').disabled = false;
+
+  let html = `<div class="table-wrap"><table><thead><tr><th>#</th>`;
+  COLUMNS.forEach(c => html += `<th>${c.replace(/_/g,' ')}</th>`);
+  html += `<th>ACTION</th></tr></thead><tbody>`;
+
+  allResults.forEach((row, i) => {
+    const filled = COLUMNS.filter(c => row[c]).length;
+    const conf = filled >= 10 ? 'conf-high' : 'conf-low';
+    html += `<tr>`;
+    html += `<td><span class="confidence-badge ${conf}">${filled}/13</span></td>`;
+    COLUMNS.forEach(c => {
+      const val = row[c] || '';
+      html += `<td contenteditable="true" onblur="updateCell(${i},'${c}',this.textContent)" class="${val ? '' : 'empty-val'}">${val || '—'}</td>`;
+    });
+    html += `<td><button class="btn btn-danger" style="padding:6px 12px;font-size:12px;" onclick="deleteRow(${i})">✕</button></td>`;
+    html += `</tr>`;
+  });
+
+  html += `</tbody></table></div>`;
+  container.innerHTML = html;
+}
+
+function updateCell(rowIndex, field, value) {
+  allResults[rowIndex][field] = value.trim().toUpperCase() === '—' ? '' : value.trim().toUpperCase();
+}
+
+function deleteRow(i) {
+  allResults.splice(i, 1);
+  renderTable();
+  updateStats();
+}
+
+function clearResults() {
+  allResults = [];
+  renderTable();
+  updateStats();
+  fetch('/results', { method: 'DELETE' });
+  showToast('All records cleared', 'success');
+}
+
+// ── Export ─────────────────────────────────────────────────
+async function exportCSV() {
+  await syncResultsToServer();
+  window.location.href = '/export/csv';
+  showToast('⬇ Downloading predictions.csv', 'success');
+}
+
+async function exportExcel() {
+  await syncResultsToServer();
+  window.location.href = '/export/excel';
+  showToast('⬇ Downloading predictions.xlsx', 'success');
+}
+
+async function syncResultsToServer() {
+  // Sync local edits back to server by clearing and re-posting
+  // For now server keeps its own store; local edits stay local
+  // Full sync would require a PUT /results endpoint
+}
+
+// ── Stats ──────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('totalCount').textContent = allResults.length;
+  if (!allResults.length) {
+    document.getElementById('fieldRate').textContent = '—';
+    return;
+  }
+  const avg = allResults.reduce((sum, r) => sum + COLUMNS.filter(c => r[c]).length, 0) / allResults.length;
+  document.getElementById('fieldRate').textContent = avg.toFixed(1) + '/13';
+}
+
+// ── UI helpers ─────────────────────────────────────────────
+function setLoading(on) {
+  document.getElementById('spinner').style.display = on ? 'block' : 'none';
+  document.getElementById('extractBtnText').textContent = on ? 'Extracting...' : '⚡ Extract Data';
+  document.getElementById('extractBtn').disabled = on;
+  document.getElementById('progressBar').style.display = on ? 'block' : 'block';
+  document.getElementById('statusMsg').style.display = on ? 'block' : 'block';
+}
+
+function setProgress(pct) {
+  document.getElementById('progressBar').style.display = 'block';
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function setStatus(msg) {
+  const el = document.getElementById('statusMsg');
+  el.style.display = msg ? 'block' : 'none';
+  el.textContent = msg;
+}
+
+function showToast(msg, type='success') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = `toast show ${type}`;
+  setTimeout(() => t.className = 'toast', 3000);
+}
+
+// Load existing results on page load
+fetch('/results').then(r => r.json()).then(data => {
+  if (data.results?.length) {
+    allResults = data.results;
+    renderTable();
+    updateStats();
+    document.getElementById('resultsSection').style.display = 'block';
+  }
+});
+</script>
+</body>
+</html>

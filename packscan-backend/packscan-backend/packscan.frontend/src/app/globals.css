@@ -1,0 +1,22 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ink: #0f1117;
+  --ink-800: #1a1d27;
+  --mint: #7ee8a2;
+  --mint-50: #f0fff7;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: "Inter", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-mono { font-family: "JetBrains Mono", monospace; }

@@ -1,0 +1,22 @@
+from pyzbar.pyzbar import decode
+from PIL import Image
+
+def read_barcode(image_path: str) -> str:
+    """Scan image for barcode and return digits."""
+    try:
+        img = Image.open(image_path)
+        barcodes = decode(img)
+        if barcodes:
+            return barcodes[0].data.decode("utf-8").strip()
+    except Exception as e:
+        print(f"[Barcode] Error: {e}")
+    return ""
+
+def scan_all_images(image_paths: list) -> str:
+    """Try all images for a product and return first barcode found."""
+    for path in image_paths:
+        code = read_barcode(path)
+        if code:
+            print(f"[Barcode] Found: {code} in {path}")
+            return code
+    return ""

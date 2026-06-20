@@ -1,4 +1,4 @@
-﻿import os
+import os
 import json
 import re
 import time
@@ -14,6 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 import pandas as pd
 from openai import OpenAI  # ✅ CHANGED FROM GROQ
+from barcode_reader import scan_all_images
 
 app = FastAPI(title="PackScan AI", version="1.0.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
@@ -109,6 +110,12 @@ async def extract(files: List[UploadFile] = File(...)):
                 records.append(r)
             time.sleep(1.5)
         merged = merge_records(records)
+
+        # Barcode scanner override — pyzbar is more accurate than AI vision
+        scanned = scan_all_images(paths)
+        if scanned:
+            merged["BARCODE"] = scanned
+
         results_store.append(merged)
         return JSONResponse({"success":True,"data":merged,"images_processed":len(paths)})
     finally:
